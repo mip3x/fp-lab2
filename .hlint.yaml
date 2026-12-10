@@ -1,0 +1,6 @@
+- ignore:
+    name: "Monoid law, left identity"
+    within: ["Main.propIdentity"]
+- ignore:
+    name: "Monoid law, right identity"
+    within: ["Main.propIdentity"]
