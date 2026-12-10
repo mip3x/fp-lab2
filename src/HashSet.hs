@@ -56,11 +56,11 @@ fromList = List.foldl' (flip insert) empty
 
 foldl :: (b -> a -> b) -> b -> Set a -> b
 foldl step initial (Set _ buckets) =
-  IntMap.foldl (\acc bucket -> Prelude.foldl step acc bucket) initial buckets
+  IntMap.foldl (Prelude.foldl step) initial buckets
 
 foldr :: (a -> b -> b) -> b -> Set a -> b
 foldr step initial (Set _ buckets) =
-  IntMap.foldr (\bucket acc -> Prelude.foldr step acc bucket) initial buckets
+  IntMap.foldr (flip (Prelude.foldr step)) initial buckets
 
 filter :: (Eq a, Hashable a) => (a -> Bool) -> Set a -> Set a
 filter predicate = foldr keep empty
@@ -70,10 +70,10 @@ filter predicate = foldr keep empty
       | otherwise = acc
 
 map :: (Eq b, Hashable b) => (a -> b) -> Set a -> Set b
-map transform = foldr (\value acc -> insert (transform value) acc) empty
+map transform = foldr (insert . transform) empty
 
 union :: (Eq a, Hashable a) => Set a -> Set a -> Set a
-union left right = foldr insert left right
+union = foldr insert
 
 instance (Eq a, Hashable a) => Eq (Set a) where
   left == right =
