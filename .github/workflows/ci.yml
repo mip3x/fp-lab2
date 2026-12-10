@@ -27,23 +27,23 @@ jobs:
           restore-keys: |
             ubuntu-24.04-${{ runner.arch }}-ghc-9.6.7-cabal-
 
-      - name: Cache HLint and Ormolu
-        uses: actions/cache@v5
-        id: tools
-        with:
-          path: ~/.local/lab2-tools
-          key: ubuntu-24.04-${{ runner.arch }}-ghc-9.6.7-hlint-3.8-ormolu-0.7.4.0
-
-      - name: Install HLint and Ormolu
-        if: steps.tools.outputs.cache-hit != 'true'
+      - name: Download HLint and Ormolu
         run: |
-          mkdir -p "$HOME/.local/lab2-tools"
-          cabal install hlint-3.8 ormolu-0.7.4.0 \
-            --installdir="$HOME/.local/lab2-tools" \
-            --install-method=copy
+          tools="$RUNNER_TEMP/lab2-tools"
+          mkdir -p "$tools"
+          curl -fsSL --retry 3 https://github.com/ndmitchell/hlint/releases/download/v3.8/hlint-3.8-x86_64-linux.tar.gz -o "$tools/hlint.tar.gz"
+          tar -xzf "$tools/hlint.tar.gz" -C "$tools"
+          hlint_bin=$(find "$tools" -type f -name hlint -print -quit)
+          test -n "$hlint_bin"
 
-      - name: Add tools to PATH
-        run: echo "$HOME/.local/lab2-tools" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 https://github.com/tweag/ormolu/releases/download/0.8.0.2/ormolu-x86_64-linux.zip -o "$tools/ormolu.zip"
+          unzip -q "$tools/ormolu.zip" -d "$tools/ormolu-release"
+          ormolu_bin=$(find "$tools/ormolu-release" -type f -name ormolu -print -quit)
+          test -n "$ormolu_bin"
+
+          chmod +x "$hlint_bin" "$ormolu_bin"
+          dirname "$hlint_bin" >> "$GITHUB_PATH"
+          dirname "$ormolu_bin" >> "$GITHUB_PATH"
 
       - name: Check formatting
         run: ormolu --mode check src/HashSet.hs test/Main.hs
