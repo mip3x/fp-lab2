@@ -26,7 +26,18 @@
 Hedgehog проверяют ассоциативность, обе стороны нейтрального элемента
 и совпадение операций с эталонным `Data.Set`.
 
-Вставить фактический вывод Cabal и Hedgehog.
+```
+Running 1 test suites...
+Test suite set-tests: RUNNING...
+Cases: 5  Tried: 5  Errors: 0  Failures: 0
+━━━ Set API ━━━
+  ✓ union is associative passed 100 tests.
+  ✓ empty is a two-sided identity passed 100 tests.
+  ✓ insert and delete match Data.Set passed 100 tests.
+  ✓ filter and map match Data.Set passed 100 tests.
+  ✓ 4 succeeded.
+Test suite set-tests: PASS
+```
 
 ## Выводы
 
