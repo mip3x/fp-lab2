@@ -14,14 +14,36 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: haskell-actions/setup@v2
+        id: haskell
         with:
           ghc-version: "9.6.7"
           cabal-version: "3.12.1.0"
 
-      - name: Install tools
+      - name: Cache Cabal dependencies
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.haskell.outputs.cabal-store }}
+          key: ubuntu-24.04-${{ runner.arch }}-ghc-9.6.7-cabal-${{ hashFiles('*.cabal', 'cabal.project', 'cabal.project.freeze') }}
+          restore-keys: |
+            ubuntu-24.04-${{ runner.arch }}-ghc-9.6.7-cabal-
+
+      - name: Cache HLint and Ormolu
+        uses: actions/cache@v5
+        id: tools
+        with:
+          path: ~/.local/lab2-tools
+          key: ubuntu-24.04-${{ runner.arch }}-ghc-9.6.7-hlint-3.8-ormolu-0.7.4.0
+
+      - name: Install HLint and Ormolu
+        if: steps.tools.outputs.cache-hit != 'true'
         run: |
-          cabal install hlint-3.8 ormolu-0.7.4.0
-          echo "$HOME/.cabal/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.local/lab2-tools"
+          cabal install hlint-3.8 ormolu-0.7.4.0 \
+            --installdir="$HOME/.local/lab2-tools" \
+            --install-method=copy
+
+      - name: Add tools to PATH
+        run: echo "$HOME/.local/lab2-tools" >> "$GITHUB_PATH"
 
       - name: Check formatting
         run: ormolu --mode check src/HashSet.hs test/Main.hs
