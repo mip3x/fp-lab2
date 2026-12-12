@@ -14,53 +14,60 @@ module HashSet
   )
 where
 
+import Data.Array (Array, accumArray, elems, (!), (//))
 import Data.Hashable (Hashable, hash)
-import qualified Data.IntMap.Strict as IntMap
 import qualified Data.List as List
 import Prelude hiding (filter, foldl, foldr, map)
 import qualified Prelude
 
-data Set a = Set !Int (IntMap.IntMap [a])
+data Set a = Set !Int !Int (Array Int [a])
 
 empty :: Set a
-empty = Set 0 IntMap.empty
+empty = Set 0 8 (accumArray (flip (:)) [] (0, 7) [])
 
 size :: Set a -> Int
-size (Set count _) = count
+size (Set count _ _) = count
+
+bucketIndex :: (Hashable a) => Int -> a -> Int
+bucketIndex capacity value = hash value `mod` capacity
 
 member :: (Eq a, Hashable a) => a -> Set a -> Bool
-member value (Set _ buckets) =
-  value `elem` IntMap.findWithDefault [] (hash value) buckets
+member value (Set _ capacity buckets) =
+  value `elem` (buckets ! bucketIndex capacity value)
 
 insert :: (Eq a, Hashable a) => a -> Set a -> Set a
-insert value original@(Set count buckets)
+insert value original@(Set count capacity buckets)
   | value `elem` bucket = original
-  | otherwise = Set (count + 1) (IntMap.insert key (value : bucket) buckets)
+  | count == capacity = grow (count + 1) (capacity * 2) (value : concat (elems buckets))
+  | otherwise = Set (count + 1) capacity (buckets // [(index, value : bucket)])
   where
-    key = hash value
-    bucket = IntMap.findWithDefault [] key buckets
+    index = bucketIndex capacity value
+    bucket = buckets ! index
+
+grow :: (Hashable a) => Int -> Int -> [a] -> Set a
+grow count capacity values =
+  Set count capacity (accumArray (flip (:)) [] (0, capacity - 1) entries)
+  where
+    entries = [(bucketIndex capacity value, value) | value <- values]
 
 delete :: (Eq a, Hashable a) => a -> Set a -> Set a
-delete value original@(Set count buckets)
+delete value original@(Set count capacity buckets)
   | value `notElem` bucket = original
-  | otherwise = Set (count - 1) updated
+  | otherwise = Set (count - 1) capacity (buckets // [(index, List.delete value bucket)])
   where
-    key = hash value
-    bucket = IntMap.findWithDefault [] key buckets
-    updated = case List.delete value bucket of
-      [] -> IntMap.delete key buckets
-      rest -> IntMap.insert key rest buckets
+    index = bucketIndex capacity value
+    bucket = buckets ! index
 
 fromList :: (Eq a, Hashable a) => [a] -> Set a
 fromList = List.foldl' (flip insert) empty
 
 foldl :: (b -> a -> b) -> b -> Set a -> b
-foldl step initial (Set _ buckets) =
-  IntMap.foldl (Prelude.foldl step) initial buckets
+foldl step initial (Set _ _ buckets) =
+  Prelude.foldl (Prelude.foldl step) initial (elems buckets)
 
 foldr :: (a -> b -> b) -> b -> Set a -> b
-foldr step initial (Set _ buckets) =
-  IntMap.foldr (flip (Prelude.foldr step)) initial buckets
+foldr step initial (Set _ _ buckets) =
+  Prelude.foldr (flip (Prelude.foldr step)) initial (elems buckets)
 
 filter :: (Eq a, Hashable a) => (a -> Bool) -> Set a -> Set a
 filter predicate = foldr keep empty

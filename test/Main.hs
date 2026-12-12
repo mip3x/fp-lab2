@@ -53,9 +53,26 @@ unitTests =
       Unit.TestLabel "filter and map" $ Unit.TestCase $ do
         Unit.assertBool "filter" (Set.filter odd sample == Set.fromList [1, 3])
         Unit.assertBool "map removes duplicates" (Set.map (const 'a') sample == Set.fromList ['a']),
-      Unit.TestLabel "folds" $ Unit.TestCase $ do
-        Unit.assertEqual "sum through foldl" 6 (Set.foldl (+) 0 sample)
-        Unit.assertEqual "product through foldr" 6 (Set.foldr (*) 1 sample)
+      Unit.TestLabel "folds" $
+        Unit.TestCase $
+          do
+            Unit.assertEqual "sum through foldl" 6 (Set.foldl (+) 0 sample)
+            Unit.assertEqual "product through foldr" 6 (Set.foldr (*) 1 sample),
+      Unit.TestLabel
+        "growth preserves elements"
+        $ Unit.TestCase
+        $ do
+          let values = [1 .. 40 :: Int]
+              original = Set.fromList values
+              updated = Set.delete 9 original
+          Unit.assertEqual "size after growth" 40 (Set.size original)
+          Unit.assertBool "all elements survive growth" (all (`Set.member` original) values)
+          Unit.assertEqual "size after delete" 39 (Set.size updated)
+          Unit.assertBool
+            "remaining elements are searchable"
+            (all (`Set.member` updated) (filter (/= 9) values))
+          Unit.assertBool "deleted element is gone" (not (Set.member 9 updated))
+          Unit.assertBool "old set still contains it" (Set.member 9 original)
     ]
 
 genValues :: Gen [Int]
