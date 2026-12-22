@@ -77,7 +77,7 @@ filter predicat = foldl keep empty
       | otherwise = acc
 
 map :: (Eq b, Hashable b) => (a -> b) -> Set a -> Set b
-map transform = foldl step empty 
+map transform = foldl step empty
   where
     step acc value = (insert . transform) value acc
 
