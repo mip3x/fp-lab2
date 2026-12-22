@@ -8,7 +8,7 @@ library
     hs-source-dirs: src
     build-depends:
         base >= 4.18 && < 5,
-        containers,
+        array,
         hashable
     default-language: Haskell2010
     ghc-options: -Wall -Werror

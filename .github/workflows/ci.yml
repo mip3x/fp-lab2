@@ -1,6 +1,8 @@
 name: Lab 2 CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
