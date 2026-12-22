@@ -20,7 +20,7 @@ import qualified Data.List as List
 import Prelude hiding (filter, foldl, foldr, map)
 import qualified Prelude
 
-data Set a = Set !Int !Int (Array Int [a])
+data Set a = Set Int Int (Array Int [a])
 
 empty :: Set a
 empty = Set 0 8 (accumArray (flip (:)) [] (0, 7) [])
