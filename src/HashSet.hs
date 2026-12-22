@@ -70,14 +70,14 @@ foldr f initial (Set _ _ buckets) =
   Prelude.foldr (flip (Prelude.foldr f)) initial (elems buckets)
 
 filter :: (Eq a, Hashable a) => (a -> Bool) -> Set a -> Set a
-filter predicat input = foldl keep empty input
+filter predicat = foldl keep empty
   where
     keep acc value
       | predicat value = insert value acc
       | otherwise = acc
 
 map :: (Eq b, Hashable b) => (a -> b) -> Set a -> Set b
-map transform input = foldl step empty input
+map transform = foldl step empty 
   where
     step acc value = (insert . transform) value acc
 
