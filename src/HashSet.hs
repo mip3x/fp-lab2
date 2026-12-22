@@ -6,10 +6,10 @@ module HashSet
     insert,
     delete,
     fromList,
-    filter,
-    map,
     foldl,
     foldr,
+    filter,
+    map,
     union,
   )
 where
@@ -29,7 +29,7 @@ size :: Set a -> Int
 size (Set count _ _) = count
 
 bucketIndex :: (Hashable a) => Int -> a -> Int
-bucketIndex capacity value = hash value `mod` capacity
+bucketIndex capacity value = mod (hash value) capacity
 
 member :: (Eq a, Hashable a) => a -> Set a -> Bool
 member value (Set _ capacity buckets) =
@@ -62,22 +62,24 @@ fromList :: (Eq a, Hashable a) => [a] -> Set a
 fromList = List.foldl' (flip insert) empty
 
 foldl :: (b -> a -> b) -> b -> Set a -> b
-foldl step initial (Set _ _ buckets) =
-  Prelude.foldl (Prelude.foldl step) initial (elems buckets)
+foldl f initial (Set _ _ buckets) =
+  Prelude.foldl (Prelude.foldl f) initial (elems buckets)
 
 foldr :: (a -> b -> b) -> b -> Set a -> b
-foldr step initial (Set _ _ buckets) =
-  Prelude.foldr (flip (Prelude.foldr step)) initial (elems buckets)
+foldr f initial (Set _ _ buckets) =
+  Prelude.foldr (flip (Prelude.foldr f)) initial (elems buckets)
 
 filter :: (Eq a, Hashable a) => (a -> Bool) -> Set a -> Set a
-filter predicate = foldr keep empty
+filter predicat input = foldl keep empty input
   where
-    keep value acc
-      | predicate value = insert value acc
+    keep acc value
+      | predicat value = insert value acc
       | otherwise = acc
 
 map :: (Eq b, Hashable b) => (a -> b) -> Set a -> Set b
-map transform = foldr (insert . transform) empty
+map transform input = foldl step empty input
+  where
+    step acc value = (insert . transform) value acc
 
 union :: (Eq a, Hashable a) => Set a -> Set a -> Set a
 union = foldr insert
